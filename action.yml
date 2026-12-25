@@ -1,52 +1,43 @@
 name: "FTP Deploy"
-description: "Automate deploying websites and more with this GitHub action via FTP and FTPS"
-author: "Sam Kirkland"
+description: "Deploys a folder to a server via SFTP"
+author: "OlzieDev"
 inputs:
   server:
     required: true
-    description: "ftp server"
+    description: "SFTP server"
   username:
     required: true
-    description: "ftp username"
+    description: "SFTP username"
   password:
     required: true
-    description: "ftp password"
+    description: "SFTP password"
   port:
     required: false
-    description: "Server port to connect to (read your web hosts docs)"
-  protocol:
-    required: false
-    description: "protocol to deploy with - ftp, ftps, or ftps-legacy"
+    default: "22"
+    description: "SFTP port"
   local-dir:
     required: false
-    description: "Folder to upload from, must end with trailing slash /"
+    default: "./"
+    description: "Folder to upload from"
   server-dir:
-    required: false
-    description: "Path to upload to on the server. Must end with trailing slash /"
-  state-name:
-    required: false
-    description: "Path and name of the state file - this file is used to track which files have been deployed"
-  dry-run:
-    required: false
-    description: "Prints which modifications will be made with current config options, but doesnt actually make any changes"
+    required: true
+    description: "Folder to upload to"
   dangerous-clean-slate:
     required: false
-    description: "Deletes ALL contents of server-dir, even items in excluded with exclude argument"
-  exclude:
-    required: false
-    description: "An array of glob patterns, these files will not be included in the publish/delete process"
-  log-level:
-    required: false
-    description: "How verbose should the information be - minimal, standard, or verbose"
-  security:
-    required: false
-    description: "strict or loose"
-  timeout:
-    required: false
-    description: "Timeout in milliseconds for FTP operations"
+    default: "false"
+    description: "Removes files in server-dir which no longer exist in local-dir, once the upload has finished"
 runs:
-  using: "node24"
-  main: "dist/index.js"
-branding:
-  icon: "upload-cloud"
-  color: "blue"
+  using: "composite"
+  steps:
+    - shell: bash
+      run: command -v lftp > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq lftp > /dev/null)
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/deploy.sh"
+      env:
+        DEPLOY_SERVER: ${{ inputs.server }}
+        DEPLOY_USERNAME: ${{ inputs.username }}
+        LFTP_PASSWORD: ${{ inputs.password }}
+        DEPLOY_PORT: ${{ inputs.port }}
+        DEPLOY_LOCAL: ${{ inputs.local-dir }}
+        DEPLOY_REMOTE: ${{ inputs.server-dir }}
+        DEPLOY_CLEAN: ${{ inputs.dangerous-clean-slate }}
